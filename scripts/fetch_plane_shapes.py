@@ -5,7 +5,9 @@ tar1090 defines per-type aircraft silhouettes as SVG polygon paths in a
 `TypeDesignatorIcons`. We grab the raw source, turn its top-level data
 declarations into ES exports, and ship the result unchanged otherwise.
 
-Also fetches tar1090-db's `icao_aircraft_types.json` — the lookup that
+Also fetches tar1090-db's `db/icao_aircraft_types.js` (gzip-compressed
+JSON despite the extension; it replaced the old root-level
+`icao_aircraft_types.json` in Nov 2026) — the lookup that
 turns an ICAO type designator (e.g. "C172") into its ICAO type
 description ("L1P") + wake turbulence category ("L"). The frontend uses
 these to drive tar1090's full fallback chain when a specific designator
@@ -18,6 +20,7 @@ Sources:
 Override the URLs via TAR1090_MARKERS_URL / TAR1090_TYPES_URL if needed.
 """
 
+import gzip
 import json
 import os
 import sys
@@ -33,7 +36,7 @@ DEST = os.environ.get(
 )
 TYPES_URL = os.environ.get(
     "TAR1090_TYPES_URL",
-    "https://raw.githubusercontent.com/wiedehopf/tar1090-db/master/icao_aircraft_types.json",
+    "https://raw.githubusercontent.com/wiedehopf/tar1090-db/master/db/icao_aircraft_types.js",
 )
 TYPES_DEST = os.environ.get(
     "TAR1090_TYPES_DEST",
@@ -86,8 +89,13 @@ def main() -> int:
 def write_types_module() -> None:
     print(f"fetching {TYPES_URL}", file=sys.stderr)
     with urllib.request.urlopen(TYPES_URL, timeout=60) as r:
-        types_raw = r.read().decode("utf-8")
-    types = json.loads(types_raw)
+        payload = r.read()
+    # The db/ copy is served as raw gzip bytes (raw.githubusercontent
+    # doesn't set Content-Encoding for it). Sniff the magic number so a
+    # plain-JSON override via TAR1090_TYPES_URL still works.
+    if payload[:2] == b"\x1f\x8b":
+        payload = gzip.decompress(payload)
+    types = json.loads(payload.decode("utf-8"))
 
     # Drop empty entries to keep the bundle lean. The source has a small
     # number of {} placeholders; rendering needs at least one of desc/wtc.
@@ -101,7 +109,7 @@ def write_types_module() -> None:
     ) + ";\n"
     header = (
         "// Auto-generated at build time by scripts/fetch_plane_shapes.py.\n"
-        "// Source: tar1090-db / icao_aircraft_types.json (CC0).\n"
+        "// Source: tar1090-db / db/icao_aircraft_types.js (CC0).\n"
         "// https://github.com/wiedehopf/tar1090-db\n"
         "// Maps ICAO type designator -> { desc: 'L2J', wtc: 'M' }, where\n"
         "// `desc` is the ICAO type description and `wtc` is wake turbulence.\n"
