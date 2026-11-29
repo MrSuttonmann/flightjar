@@ -41,7 +41,7 @@ jobs:
       app: ${{ steps.filter.outputs.app }}
       relay: ${{ steps.filter.outputs.relay }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
         id: filter
         with:
@@ -56,9 +56,9 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
 
@@ -78,12 +78,12 @@ jobs:
         working-directory: dotnet
         run: dotnet test FlightJar.slnx -c Release --no-build --logger "console;verbosity=normal"
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "26"
 
       - name: Node tests (frontend modules)
-        # Glob expanded by bash — Node 22 stopped treating the bare
+        # Glob expanded by bash — Node 22+ stopped treating the bare
         # directory path as a discovery target and tries to resolve it
         # as a single module instead.
         run: node --test tests/js/*.test.js
@@ -99,15 +99,15 @@ jobs:
     # so a broken UI also blocks the image push.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "26"
 
       # Cache the Playwright browser binaries across runs. npm install
       # doesn't need its own cache since we deliberately don't commit a
@@ -115,7 +115,7 @@ jobs:
       # concern). The cache key includes the @playwright/test version
       # pinned in package.json so a bump invalidates cleanly.
       - name: Cache Playwright browsers
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package.json') }}
@@ -160,7 +160,7 @@ jobs:
         startsWith(github.ref, 'refs/tags/v')))
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - uses: docker/setup-qemu-action@v4
 
@@ -227,11 +227,11 @@ jobs:
        github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "26"
 
       - name: Install dependencies
         working-directory: relay-worker

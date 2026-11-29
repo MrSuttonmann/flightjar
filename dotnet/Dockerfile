@@ -25,7 +25,7 @@
 # airports + navaids, OpenFlights airlines) + the tar1090 plane
 # silhouettes bundle. `DATA_CACHEBUST` stuck above those RUN layers
 # so Docker can't freeze us on a stale snapshot from an earlier build.
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS builder
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0.404 AS builder
 
 # Install Python (small — ~20 MB) for the tar1090 shapes fetch script,
 # and curl for the upstream data downloads.
@@ -103,7 +103,7 @@ RUN echo "data fetch ${DATA_CACHEBUST}" \
 # Tests + local `dotnet run` work against the unminified source tree,
 # so this is strictly a runtime-image optimisation. IndexHtmlRenderer
 # re-hashes the minified content at startup so browsers pick it up.
-ARG ESBUILD_VERSION=0.24.0
+ARG ESBUILD_VERSION=0.28.2
 RUN python3 -c "import platform, urllib.request, tarfile, shutil, os; \
 arch={'x86_64':'x64','amd64':'x64','aarch64':'arm64','arm64':'arm64'}[platform.machine()]; \
 url=f'https://registry.npmjs.org/@esbuild/linux-{arch}/-/linux-{arch}-${ESBUILD_VERSION}.tgz'; \
@@ -127,7 +127,7 @@ RUN set -eu; \
 # is a `RUN`, but this stage runs natively on each target node when
 # the multi-arch manifest is being built; or, in single-arch builds,
 # just once).
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.15 AS runtime
 
 # curl for the docker-native healthcheck.
 RUN apt-get update && apt-get install -y --no-install-recommends curl \
